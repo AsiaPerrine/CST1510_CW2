@@ -100,9 +100,15 @@ def register_user(conn, username, password):
     if username == "":
         return False, "Username cannot be empty."
 
+    # Check if the username contains only numbers
+    if username.isdigit():
+        return False, "Username cannot contain only numbers."
+
+
     # Check the password length
     if len(password) < 8:
         return False, "Password must be at least 8 characters."
+
 
     # Try to register the user with a hashed password
     try:
