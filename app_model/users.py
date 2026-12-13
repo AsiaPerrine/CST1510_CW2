@@ -6,10 +6,40 @@ register_user and login_user keep the same shape: they return (True or False, me
 """
 
 import sqlite3
+import re  # Used for input validation with regular expressions
 import bcrypt
+#start
+# Improvement 1: Username validation using Regex
+# Improves the Week 10 registration process by checking username
+# length, allowed characters and the capital letter requirement.
+# Reference: https://docs.python.org/3/library/re.html
+
+def validate_username(username):
+    """Check whether the username follows the required format."""
+
+    # Remove extra spaces
+    username = username.strip()
+
+    # Check if the username is empty
+    if username == "":
+        return False, "Username cannot be empty."
+
+    # Check if the username contains only numbers
+    if username.isdigit():
+        return False, "Username cannot contain only numbers."
+
+    # Check the username format using regex
+    if not re.fullmatch(r"[A-Z][A-Za-z0-9_]{2,19}", username):
+        return False, (
+            "Username must contain 3-20 characters, start with "
+            "a capital letter and contain only letters, numbers or underscores."
+        )
+
+    return True, "Valid username."
 
 
-# ---- Passwords (Week 9) ----------------------------------------
+#end
+# Passwords (Week 9)
 
 def generate_hash(password):
     """Turn a password into a bcrypt hash (returned as text)."""
@@ -32,8 +62,7 @@ def is_valid_hash(password, hashed):
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
-# ---- SQL: create, read, update, delete -------------------------
-
+#  SQL: create, read, update, delete
 def add_user(conn, username, password_hash, role="user"):
     """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
 
@@ -88,7 +117,7 @@ def delete_user(conn, username):
     conn.commit()
 
 
-# ---- Register and log in (Week 9, now using the database) -------
+#  Register and log in (Week 9, now using the database)
 
 def register_user(conn, username, password):
     """Add a new user. Returns (True or False, a message)."""
@@ -96,14 +125,15 @@ def register_user(conn, username, password):
     # Remove extra spaces from the username
     username = username.strip()
 
-    # Check if the username is empty
-    if username == "":
-        return False, "Username cannot be empty."
+    # Improvement 1: Username validation using regex
+    # Replace the previous username checks with a reusable validation function.
 
-    # Check if the username contains only numbers
-    if username.isdigit():
-        return False, "Username cannot contain only numbers."
 
+    # Validate the username
+    ok, message = validate_username(username)
+
+    if not ok:
+        return False, message
 
     # Check the password length
     if len(password) < 8:

@@ -46,9 +46,8 @@ def test_register_then_login(tmp_path):
     """Test successful registration and login."""
     conn = make_db(tmp_path)
 
-    assert register_user(conn, "anna", "longenough1")[0] is True
-    assert login_user(conn, "anna", "longenough1")[0] is True
-
+    assert register_user(conn, "Anna", "longenough1")[0] is True
+    assert login_user(conn, "Anna", "longenough1")[0] is True
 
 # def test_register_then_login(tmp_path):
 #     """Test successful registration and login."""
@@ -58,30 +57,27 @@ def test_register_then_login(tmp_path):
 #     assert register_user(conn, "anna", "longenough1")[0] is True
 #     assert login_user(conn, "anna", "longenough1")[0] is False
 
-
 def test_wrong_password_is_refused(tmp_path):
     """Test that an incorrect password is refused."""
     conn = make_db(tmp_path)
 
-    register_user(conn, "anna", "longenough1")
-    assert login_user(conn, "anna", "not-the-password")[0] is False
+    assert register_user(conn, "Anna", "longenough1")[0] is True
+    assert login_user(conn, "Anna", "not-the-password")[0] is False
 
 
 def test_duplicate_username_is_refused(tmp_path):
     """Test that duplicate usernames are refused."""
     conn = make_db(tmp_path)
 
-    register_user(conn, "anna", "longenough1")
+    assert register_user(conn, "Anna", "longenough1")[0] is True
     assert register_user(conn, "ANNA", "longenough1")[0] is False
-
 
 def test_password_is_not_stored_as_plain_text(tmp_path):
     """Test that passwords are not stored as plain text."""
     conn = make_db(tmp_path)
 
-    register_user(conn, "anna", "longenough1")
-    assert "longenough1" not in get_user(conn, "anna")[2]
-
+    assert register_user(conn, "Anna", "longenough1")[0] is True
+    assert "longenough1" not in get_user(conn, "Anna")[2]
 
 # ---- Data management tests ----
 
@@ -200,3 +196,35 @@ def test_numeric_username_is_refused(tmp_path):
     conn = make_db(tmp_path)
 
     assert register_user(conn, "12345", "longenough1")[0] is False
+
+
+    # ---- Improvement 1: Username validation tests ----
+# Test the new username requirements introduced using regex.
+
+def test_lowercase_username_is_refused(tmp_path):
+    """Check that a username must start with a capital letter."""
+    conn = make_db(tmp_path)
+    assert register_user(conn, "anna", "longenough1")[0] is False
+
+
+def test_short_username_is_refused(tmp_path):
+    """Check that a username must contain at least 3 characters."""
+    conn = make_db(tmp_path)
+    assert register_user(conn, "AB", "longenough1")[0] is False
+
+
+def test_special_character_username_is_refused(tmp_path):
+    """Check that invalid special characters are refused."""
+    conn = make_db(tmp_path)
+    assert register_user(conn, "Anna@123", "longenough1")[0] is False
+
+
+def test_valid_username_is_accepted(tmp_path):
+    """Check that a correctly formatted username is accepted."""
+    conn = make_db(tmp_path)
+    assert register_user(conn, "Anna_123", "longenough1")[0] is True
+
+def test_long_username_is_refused(tmp_path):
+    """Check that usernames cannot exceed 20 characters."""
+    conn = make_db(tmp_path)
+    assert register_user(conn, "A" * 21, "longenough1")[0] is False
